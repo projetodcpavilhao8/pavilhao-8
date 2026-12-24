@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
+import RankingHero from "@/components/ranking/RankingHero";
+import { useRanking } from "@/hooks/use-ranking";
 import TrainingCards from "@/components/TrainingCards";
 import PromoCard from "@/components/PromoCard";
 import ScheduleModal from "@/components/ScheduleModal";
@@ -16,6 +19,14 @@ const Index = () => {
   const [consultOpen, setConsultOpen] = useState(false);
   const [initialModality, setInitialModality] = useState<string | undefined>();
 
+  const { data: ranking } = useRanking();
+  const { hash } = useLocation();
+
+  // Links do menu vindos de outra página (ex.: /ranking -> /#sobre)
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   const openSchedule = (modality?: string) => {
     setInitialModality(modality);
     setScheduleOpen(true);
@@ -24,7 +35,11 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar onScheduleClick={() => openSchedule()} onConsultClick={() => setConsultOpen(true)} />
-      <HeroSection onScheduleClick={() => openSchedule()} />
+      {ranking ? (
+        <RankingHero ranking={ranking} onScheduleClick={() => openSchedule()} />
+      ) : (
+        <HeroSection onScheduleClick={() => openSchedule()} />
+      )}
       <PromoCard onScheduleClick={() => openSchedule()} />
       <TrainingCards onScheduleClick={openSchedule} />
       <AboutSection />
@@ -37,7 +52,7 @@ const Index = () => {
         initialModality={initialModality}
       />
       <ConsultationModal open={consultOpen} onOpenChange={setConsultOpen} />
-      <DeveloperCredit />
+      <DeveloperCredit inline={!!ranking} />
     </div>
   );
 };

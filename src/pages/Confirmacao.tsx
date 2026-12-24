@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Check, Loader2, AlertCircle, ArrowLeft, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import RankingEarned from "@/components/ranking/RankingEarned";
 import { supabase } from "@/integrations/supabase/client";
 
 const Confirmacao = () => {
@@ -145,6 +146,10 @@ const Confirmacao = () => {
             <p className="text-sm text-muted-foreground">
               {reservation.user_name}, sua{reservation.combo ? "s vagas estão" : " vaga está"} garantida{reservation.combo ? "s" : ""}. Nos vemos na aula! 💪
             </p>
+            <RankingEarned
+              reservationId={reservation.id}
+              count={reservation.items?.filter((it) => it.status === "confirmed").length || 1}
+            />
             <Button onClick={() => navigate("/")} variant="outline" className="rounded-full mt-4">
               <ArrowLeft className="w-4 h-4 mr-2" /> Voltar ao início
             </Button>
