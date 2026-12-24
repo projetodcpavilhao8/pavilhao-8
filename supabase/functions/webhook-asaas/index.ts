@@ -126,6 +126,10 @@ Deno.serve(async (req) => {
         const { data: ord } = await supabase
           .from("booking_orders").select("status").eq("id", orderId).maybeSingle();
 
+        // Estorno de pedido pago: registra no pagamento (sai do ranking). A
+        // reserva continua como está — quem libera a vaga é o painel.
+        if (event === "PAYMENT_REFUNDED") await markRefunded(supabase, transactionId);
+
         // Pedido já pago não é desfeito por evento de expiração/cancelamento.
         if (ord?.status === "paid") {
           console.log(`Order ${orderId} já pago — evento ${event} ignorado`);
@@ -219,6 +223,7 @@ Deno.serve(async (req) => {
     }
 
     if (CANCEL_EVENTS.has(event)) {
+      if (event === "PAYMENT_REFUNDED") await markRefunded(supabase, transactionId);
       const cancelable = reservations.filter((r) => r.status !== "confirmed").map((r) => r.id);
       if (cancelable.length > 0) {
         await supabase.from("reservations").update({ status: "canceled" }).in("id", cancelable);
@@ -234,6 +239,17 @@ Deno.serve(async (req) => {
     return json({ error: message }, 500);
   }
 });
+
+/** Marca o pagamento como estornado (idempotente: mantém a primeira data). */
+// deno-lint-ignore no-explicit-any
+async function markRefunded(supabase: any, transactionId: string) {
+  const { error } = await supabase
+    .from("payments")
+    .update({ refunded_at: new Date().toISOString() })
+    .eq("transaction_id", transactionId)
+    .is("refunded_at", null);
+  if (error) console.error("markRefunded failed:", error.message);
+}
 
 /** Grava data/horário na descrição da cobrança (a Asaas não propaga a do checkout). */
 async function updateAsaasDescription(
