@@ -235,6 +235,14 @@ export type Database = {
           confirmed_count: number
         }[]
       }
+      get_ranking: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_ranking_position: {
+        Args: { p_reservation_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       payment_status: "pending" | "paid" | "failed"
