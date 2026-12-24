@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Ban, Calendar, Clock, Loader2, Lock, LogOut, Users } from "lucide-react";
+import { Ban, Calendar, Clock, Loader2, Lock, LogOut, Trophy, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -9,16 +9,18 @@ import { supabase } from "@/integrations/supabase/client";
 import ClassesTab from "./admin/ClassesTab";
 import ReservationsTab from "./admin/ReservationsTab";
 import SuspensionsTab from "./admin/SuspensionsTab";
+import RankingTab from "./admin/RankingTab";
 import WeeklyTab from "./admin/WeeklyTab";
 import type { ClassTemplate, Suspension } from "./admin/types";
 
-type Tab = "weekly" | "reservations" | "classes" | "suspensions";
+type Tab = "weekly" | "reservations" | "classes" | "suspensions" | "ranking";
 
 const TABS: { key: Tab; label: string; icon: typeof Calendar }[] = [
   { key: "weekly", label: "Semana", icon: Calendar },
   { key: "reservations", label: "Reservas", icon: Users },
   { key: "classes", label: "Horários", icon: Clock },
   { key: "suspensions", label: "Suspensões", icon: Ban },
+  { key: "ranking", label: "Ranking", icon: Trophy },
 ];
 
 const LoginForm = ({ onLoggedIn }: { onLoggedIn: () => void }) => {
@@ -145,6 +147,9 @@ const AdminDashboard = () => {
               </div>
               <div hidden={tab !== "suspensions"}>
                 <SuspensionsTab classes={classes} activeClasses={activeClasses} suspensions={suspensions} setSuspensions={setSuspensions} reload={loadBaseData} />
+              </div>
+              <div hidden={tab !== "ranking"}>
+                <RankingTab active={tab === "ranking"} />
               </div>
             </div>
           )}
