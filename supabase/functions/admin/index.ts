@@ -297,7 +297,7 @@ Deno.serve(async (req) => {
         };
         const normEmail = email.trim().toLowerCase();
         const normPhone = (phone || "").replace(/\D/g, "");
-        const { data: existingUser } = await supabase.from("users").select("id").ilike("email", normEmail).maybeSingle();
+        const { data: existingUser } = await supabase.from("users").select("id").ilike("email", normEmail.replace(/[\\%_]/g, "\\$&")).maybeSingle();
         let userId = existingUser?.id ?? null;
         if (!userId) {
           const { data: nu, error: ue } = await supabase.from("users")
@@ -319,6 +319,30 @@ Deno.serve(async (req) => {
         if (pe || !newPay) throw pe || new Error("payment create failed");
         await supabase.from("reservations").update({ payment_id: newPay.id }).eq("id", newRes.id);
         return json({ ok: true, reservationId: newRes.id });
+      }
+
+      // ===== RANKING =====
+      case "get_ranking": {
+        const { data: campaign, error } = await supabase
+          .from("ranking_campaigns").select("*").order("starts_at", { ascending: false }).limit(1).maybeSingle();
+        if (error) throw error;
+        if (!campaign) return json({ data: null });
+        const { data: standings, error: stErr } = await supabase
+          .rpc("ranking_standings", { p_campaign_id: campaign.id });
+        if (stErr) throw stErr;
+        return json({ data: { campaign, standings } });
+      }
+      case "update_ranking": {
+        const { id, active, starts_at, ends_at } = payload as {
+          id: string; active: boolean; starts_at: string; ends_at: string;
+        };
+        if (!id || !(Date.parse(ends_at) > Date.parse(starts_at))) {
+          return json({ error: "O fim precisa ser depois do início" });
+        }
+        const { error } = await supabase
+          .from("ranking_campaigns").update({ active: active === true, starts_at, ends_at }).eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
       }
 
       default:
