@@ -13,6 +13,10 @@ export default {
       },
     },
     extend: {
+      screens: {
+        // Abertura do ranking lado a lado: computador ou celular deitado
+        wide: { raw: "(min-width: 640px) and (min-aspect-ratio: 5/4)" },
+      },
       fontFamily: {
         sans: ["Inter", "sans-serif"],
         display: ["Inter", "sans-serif"],

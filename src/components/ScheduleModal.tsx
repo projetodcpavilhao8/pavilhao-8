@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Clock, Users, Loader2, ExternalLink, ChevronLeft, ChevronRight, X, Tag, QrCode, CreditCard } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { getRememberedReservation, rememberReservation, useRanking } from "@/hooks/use-ranking";
+import { rankingPhase } from "@/lib/ranking";
 import { supabase } from "@/integrations/supabase/client";
 import {
   DEFAULT_PRICE_CENTS as REGULAR_PRICE_CENTS,
@@ -100,6 +102,8 @@ const ScheduleModal = ({ open, onOpenChange, initialModality }: ScheduleModalPro
   const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
   const [weekdays, setWeekdays] = useState<{ date: string; dayOfWeek: number; label: string }[]>([]);
   const [weekIndex, setWeekIndex] = useState(0);
+  const { data: ranking } = useRanking();
+  const inRanking = !!ranking && rankingPhase(ranking) === "running";
 
   useEffect(() => {
     if (!open) return;
@@ -232,6 +236,7 @@ const ScheduleModal = ({ open, onOpenChange, initialModality }: ScheduleModalPro
 
       if (data.checkout_url) {
         setCheckoutUrl(data.checkout_url);
+        if (data.reservation_id) rememberReservation(data.reservation_id);
         setStep(4);
       } else {
         throw new Error("URL de checkout não disponível");
@@ -598,6 +603,12 @@ const ScheduleModal = ({ open, onOpenChange, initialModality }: ScheduleModalPro
               </a>
 
               <p className="text-xs text-muted-foreground mb-4">Após o pagamento, sua reserva será confirmada automaticamente.</p>
+              {inRanking && (
+                <p className="text-sm mb-4">
+                  Pagou, pontuou: <strong className="text-primary">+{cart.length} no ranking</strong>.{" "}
+                  <a href={`/confirmacao?src=${getRememberedReservation()}`} className="inline-block py-2 font-semibold underline underline-offset-4">Já paguei, ver minha posição</a>
+                </p>
+              )}
               <Button onClick={resetAndClose} variant="ghost" className="text-muted-foreground text-sm w-full">Fechar</Button>
             </motion.div>
           )}
