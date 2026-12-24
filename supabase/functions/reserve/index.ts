@@ -126,7 +126,9 @@ Deno.serve(async (req) => {
     const { data: existingUser } = await supabase
       .from("users")
       .select("id")
-      .ilike("email", normalizedEmail)
+      // "_" e "%" são curingas no ILIKE: sem escapar, ana_b@ casaria com anaxb@
+      // e a reserva (e os pontos do ranking) iria para outra pessoa.
+      .ilike("email", normalizedEmail.replace(/[\\%_]/g, "\\$&"))
       .maybeSingle();
 
     let userId: string;
